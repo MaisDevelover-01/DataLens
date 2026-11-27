@@ -1,6 +1,6 @@
 import streamlit as st
 
-st.title("Welcome to DataLens 🔎")
+st.title("DataLens 🔎")
 st.write("Your personal data analysis and machine learning platform.")
 
 st.divider()

@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 from pathlib import Path
-from datalens.cleaning import (fill_missing_values, count_duplicate_rows, remove_duplicate_rows)
+from datalens.cleaning import (fill_missing_values, count_duplicate_rows, remove_duplicate_rows, detect_outliers_IQR, detect_outliers_Z_Score)
 
 st.title("Data Cleaning 🧹")
 st.write("Clean and prepare your dataset for further analysis.")
@@ -10,40 +10,71 @@ if "original_df" not in st.session_state:
     st.info("Please upload a dataset first")
     st.stop()
 
-# Check dataset availability
 if st.session_state.original_df is None:
     st.info("Please upload a dataset first.")
     st.stop()
 
-# Reset dataset
 if st.button("Reset to Original Dataset"):
     st.session_state.cleaned_df = (st.session_state.original_df.copy())
     st.success("Dataset restored successfully!")
 
 df = st.session_state.cleaned_df
-
 st.divider()
 
-# 1. Missing Values
 st.header("1. Missing Values")
+
 missing_columns = df.columns[df.isna().any()].tolist()
 
 if not missing_columns:
     st.success("No missing values found!")
 else:
-    st.write("Select a column and choose a cleaning strategy.")
+    st.write("Select a column to inspect and clean its missing values.")
 
-    selected_column = st.selectbox(
-        "Select Column",
-        missing_columns,
-        key="missing_column"
+    selected_column = st.selectbox("Select Column", missing_columns, key="missing_column")
+    selected_series = df[selected_column]
+    missing_count = selected_series.isna().sum()
+    total_count = len(selected_series)
+    valid_count = selected_series.notna().sum()
+    missing_percentage = ((missing_count / total_count) * 100 if total_count > 0 else 0)
+    
+    numeric_series = pd.to_numeric(selected_series, errors="coerce")
+    is_numeric =(
+        not pd.api.types.is_bool_dtype(selected_series)
+        and valid_count > 0
+        and numeric_series.notna().sum() == valid_count
     )
-
-    is_numeric = pd.api.types.is_numeric_dtype(
-        df[selected_column]
-    )
-
     has_valid_values = df[selected_column].notna().any()
+
+    st.subheader(f"Analysis of {selected_column}")
+
+    col1, col2, col3 = st.columns(3)
+    with col1: st.metric("Missing Values", f"{missing_count:,}")
+    with col2: st.metric("Valid Value", f"{valid_count},")
+    with col3: st.metric("Missing Percentage", f"{missing_percentage:2f}%")
+    
+    st.caption(f"Data Type: {selected_series.dtype}")
+    st.progress(missing_percentage / 100)
+
+    with st.expander("Preview Rows With Missing Values"):
+        missing_rows = df.loc[selected_series.isna()]
+        st.write(F"Total rows containig missing values: {len(missing_rows)}")
+
+        st.dataframe(missing_rows.head(10), use_container_width= True)
+        if len(missing_rows) > 10:
+            st.caption("Showing only first 10 rows.")
+        if is_numeric and has_valid_values:
+            st.markdown("### Numeric Columnd Statistics")
+
+            col1, col2, col3 = st.columns(3)
+            with col1: st.metric("Mean", f"{selected_series.mean():.3f}")
+            with col2: st.metric("Median", f"{selected_series.median():.3f}")
+            with col3:
+                mode_values = selected_series.mode()
+                mode_value = (mode_values.iloc[0] if not mode_values.empty else "N/A")
+                st.metric("Mode", str(mode_value))
+
+    st.divider()
+    st.subheader("Missing Values Treatment")
     strategy_options = {}
 
     if is_numeric and has_valid_values:
@@ -62,8 +93,8 @@ else:
         key="missing_strategy"
     )
     strategy = strategy_options[selected_strategy]
-
     custom_value = None
+
     if strategy == "constant":
         if is_numeric:
             custom_value = st.number_input(
@@ -78,13 +109,16 @@ else:
 
     if st.button("Apply Missing Value Treatment"):
         try:
+            working_df = df.copy()
+            if is_numeric: 
+                working_df[selected_column] = numeric_series
+                
             cleaned_df, changed_count = fill_missing_values(
                 df,
                 selected_column,
                 strategy,
                 custom_value
             )
-
             st.session_state.cleaned_df = cleaned_df
             df = cleaned_df
 
@@ -93,18 +127,13 @@ else:
                     f"{changed_count} rows removed successfully!"
                 )
             else:
+                st.success(f"{changed_count} missing values filled successfully!")
 
-                st.success(
-                    f"{changed_count} missing values filled successfully!"
-                )
         except (ValueError, TypeError) as error:
-
             st.error(str(error))
 
 
 st.divider()
-
-# 2. Duplicate Rows
 st.header("2. Duplicate Rows")
 duplicate_columns = st.multiselect(
     "Select columns for duplicate detection (optional)",
@@ -114,20 +143,15 @@ duplicate_columns = st.multiselect(
 )
 
 subset = duplicate_columns if duplicate_columns else None
-
 duplicate_count = count_duplicate_rows(df, subset=subset)
-
-st.metric(
-    "Duplicate Rows Found",
-    duplicate_count
-)
+st.metric("Duplicate Rows Found",duplicate_count)
 
 if duplicate_count > 0:
     keep_option = st.selectbox(
         "Which duplicate row should be kept?",
         ["First", "Last", "None"],
         key="duplicate_keep"
-    )
+        )
     keep_mapping = {
         "First": "first",
         "Last": "last",
@@ -142,28 +166,84 @@ if duplicate_count > 0:
         )
         st.session_state.cleaned_df = cleaned_df
         df = cleaned_df
-        st.success(
-            f"{removed_count} duplicate rows removed!"
-        )
+        st.success(f"{removed_count} duplicate rows removed!")
+
 else:
     st.success("No duplicate rows found!")
 
 st.divider()
-
-# 3. Dataset Preview
 st.header("Current Cleaned Dataset")
 st.write(f"Rows: {df.shape[0]:,}")
 st.write(f"Columns: {df.shape[1]:,}")
 st.dataframe(df, width="stretch")
 
 st.divider()
-
-# 4. Outliers (Coming Soon)
 st.header("4. Outlier Detection")
+numeric_columns = df.select_dtypes(include = "number").columns.tolist()
 
-st.info(
-    "Outlier detection and treatment will be added in the next development stage."
-)
+if not numeric_columns:
+    st.info("No numeric columns available for outlier detection.")
+else:
+    selected_column = st.selectbox("Select a column", numeric_columns, key = "outlier_clumn")
+
+method = st.radio("Detection method", ["Z_score", "IQR"], horizontal= True, key= "outlier_method")
+
+if method == "IQR":
+    multiplier = st.slider("IQR Multiplier", 
+        min_value=1.0, 
+        max_value=3.0, 
+        value=1.5, 
+        step=0.1
+        )
+else:
+    bound = st.slider("Z-Score Threshold",
+        min_value=1.0,
+        max_value=5.0,
+        value=3.0,
+        step=0.1
+        )
+if st.button("Detect Outliers", key ="detect_outliers"):
+    try:
+        series =df[selected_column]
+        if method == "IQR":
+            result = detect_outliers_IQR(series, multiplier=multiplier)
+
+        else:
+            result = detect_outliers_Z_Score(series, bound=bound)
+        st.session_state["outlier_result"] = result
+        st.session_state["outler_column"] = selected_column
+        st.session_state["outlier_method_used"] = method
+
+    except(ValueError, TypeError) as e:
+        st.error(str(e))
+
+if "outlier_result" in st.session_state:
+    result = st.session_state["outlier_result"]
+
+    st.divider()
+    st.markdown("### Detection Results")
+    
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        st.metric("Total Values", result["total_count"])
+    with col2:
+        st.metric("Outliers Detected", result["outliers_count"])
+    with col3:
+        st.metric("Outlier Percentage", f"{result["outliers_percentage"]:.2f}%")
+
+    st.markdown("### Detection Boundaries")
+    col1, col2 = st.columns(2)
+    with col1:
+        st.metric("Lower Bound", f"{result["lower_bound"]:.3f}")
+    with col2:
+        st.metric("Upper Bound", f"{result["upper_bound"]:.3f}")
+
+    st.markdown("### Detected Outliers")
+    if result["outliers_count"] > 0:
+        outlier_rows = df.loc[result["outliers"].index]
+        st.dataframe(outlier_rows, use_container_width=True)
+    else:
+        st.success("No outliers detected.")
 
 st.divider()
 
