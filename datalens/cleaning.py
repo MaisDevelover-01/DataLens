@@ -137,3 +137,41 @@ def detect_outliers_Z_Score(series, bound =3):
         "outliers_percentage": outliers_percentage,
         "total_count": total_count
     }
+
+def convert_column_types(series, target_type):
+    if not isinstance(series, pd.Series):
+        raise TypeError("Input must be a pandas Series.")
+
+    if target_type == "Integer":
+        numeric = pd.to_numeric(series, errors="coerce")
+        #inetger values must have no decimal part
+        fractional = numeric.notna() & (numeric % 1 != 0)
+        converted = numeric.mask(fractional).astype("Int64")
+    elif target_type == "Float":
+        converted = pd.to_numeric(series, errors="coerce").astype("float64")
+    elif target_type == "String":
+        converted = series.astype("string")
+    elif target_type == "Boolean":
+        normalized = series.astype("string").str.strip().str.lower()
+        boolean_mapping = {
+            "true": True,
+            "false": False,
+            "1": True,
+            "0": False,
+            "yes": True, 
+            "no": False,
+            "y": True, 
+            "n": False
+        }
+        converted = normalized.map(boolean_mapping).astype("boolean")
+    elif target_type == "Datetime":
+        converted = pd.to_datetime(series, errors="coerce")
+    elif target_type == "Category":
+        converted = series.astype("category")
+    else:
+        raise ValueError("Unsupported target data type.")
+
+    #count non-missing values that could not be converted
+    invalid_mask = series.notna() & converted.isna()
+    failed_count = invalid_mask.sum()
+    return converted, failed_count

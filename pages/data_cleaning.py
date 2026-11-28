@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 from pathlib import Path
-from datalens.cleaning import (fill_missing_values, count_duplicate_rows, remove_duplicate_rows, detect_outliers_IQR, detect_outliers_Z_Score)
+from datalens.cleaning import (fill_missing_values, count_duplicate_rows, remove_duplicate_rows, detect_outliers_IQR, detect_outliers_Z_Score, convert_column_types)
 
 st.title("Data Cleaning 🧹")
 st.write("Clean and prepare your dataset for further analysis.")
@@ -21,7 +21,7 @@ if st.button("Reset to Original Dataset"):
 df = st.session_state.cleaned_df
 st.divider()
 
-st.header("1. Missing Values")
+st.header("Missing Values")
 
 missing_columns = df.columns[df.isna().any()].tolist()
 
@@ -134,7 +134,7 @@ else:
 
 
 st.divider()
-st.header("2. Duplicate Rows")
+st.header("Duplicate Rows")
 duplicate_columns = st.multiselect(
     "Select columns for duplicate detection (optional)",
     options=df.columns.tolist(),
@@ -178,7 +178,7 @@ st.write(f"Columns: {df.shape[1]:,}")
 st.dataframe(df, width="stretch")
 
 st.divider()
-st.header("4. Outlier Detection")
+st.header("Outlier Detection")
 numeric_columns = df.select_dtypes(include = "number").columns.tolist()
 
 if not numeric_columns:
@@ -246,21 +246,73 @@ if "outlier_result" in st.session_state:
         st.success("No outliers detected.")
 
 st.divider()
+st.header("Data Type Conversion")
+conversion_column = st.selectbox(
+    "Select Column to Convert",
+    df.columns.tolist(),
+    key="type_conversion_column"
+)
+conversion_series = df[conversion_column]
+st.write(f"Current Data Type: {conversion_series.dtype}")
+target_types = [
+    "Integer",
+    "Float",
+    "String",
+    "Boolean",
+    "Datetime",
+    "Category"
+]
+target_type = st.selectbox(
+    "Select Target Data Type",
+    target_types,
+    key="target_data_type"
+)
+try:
+    converted_series, failed_count = convert_column_types(conversion_series, target_type)
 
+    st.subheader("Conversion Preview")
+
+    col1, col2 = st.columns(2)
+    with col1:st.metric("Total Values", len(conversion_series))
+    with col2: st.metric("Failed Conversions", failed_count)
+
+    preview_df = pd.DataFrame({
+        "Original Values": conversion_series.head(10).astype("string"),
+        "Converted Values": converted_series.head(10).astype("string")
+    })
+
+    st.dataframe(preview_df, use_container_width=True)
+
+    if failed_count > 0:
+        st.warning(f"{failed_count} values cannot be converted.")
+    else:
+        st.success("All non-missing values can be converted.")
+    if st.button(
+        "Apply Data Type Conversion",
+        disabled=failed_count > 0,
+        key="apply_type_conversion"
+    ):
+        cleaned_df = df.copy()
+        cleaned_df[conversion_column] = converted_series
+        st.session_state.cleaned_df = cleaned_df
+        df = cleaned_df
+
+        st.success(f"Column '{conversion_column}' successfully converted " f"to '{target_type}'.")
+        st.write("New Data Type:", df[conversion_column].dtype)
+except (ValueError, TypeError) as error:
+    st.error(str(error))
+
+st.divider()
 # 5. Export Cleaned Dataset
-st.header("5. Export Cleaned Dataset")
+st.header("Export Cleaned Dataset")
 st.write("Download your cleaned dataset as a CSV file.")
-
 # Get original filename
 original_name = ( st.session_state.dataset_name or "dataset.csv")
-
 # Generate output filename
 file_stem = Path(original_name).stem #استخراج نام فایل بدون پسوند
 output_filename = f"{file_stem}_cleaned.csv"
-
 # Convert DataFrame to CSV bytes
 csv_data = df.to_csv(index=False).encode("utf-8-sig")
-
 # Download button
 st.download_button(
     label="📥 Download Cleaned CSV",
