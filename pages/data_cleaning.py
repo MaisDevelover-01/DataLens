@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
 from pathlib import Path
+from io import BytesIO
 from datalens.cleaning import (fill_missing_values, count_duplicate_rows, remove_duplicate_rows, detect_outliers_IQR, detect_outliers_Z_Score, convert_column_types)
 
 st.title("Data Cleaning 🧹")
@@ -211,7 +212,7 @@ if st.button("Detect Outliers", key ="detect_outliers"):
         else:
             result = detect_outliers_Z_Score(series, bound=bound)
         st.session_state["outlier_result"] = result
-        st.session_state["outler_column"] = selected_column
+        st.session_state["outlier_column"] = selected_column
         st.session_state["outlier_method_used"] = method
 
     except(ValueError, TypeError) as e:
@@ -303,22 +304,89 @@ except (ValueError, TypeError) as error:
     st.error(str(error))
 
 st.divider()
-# 5. Export Cleaned Dataset
 st.header("Export Cleaned Dataset")
-st.write("Download your cleaned dataset as a CSV file.")
-# Get original filename
-original_name = ( st.session_state.dataset_name or "dataset.csv")
-# Generate output filename
-file_stem = Path(original_name).stem #استخراج نام فایل بدون پسوند
-output_filename = f"{file_stem}_cleaned.csv"
-# Convert DataFrame to CSV bytes
-csv_data = df.to_csv(index=False).encode("utf-8-sig")
-# Download button
-st.download_button(
-    label="📥 Download Cleaned CSV",
-    data=csv_data,
-    file_name=output_filename,
-    mime="text/csv",
-    help="Download the cleaned dataset without the DataFrame index."
-)
-st.caption("Your original dataset remains unchanged.")
+st.write("Download your cleaned dataset in your preferred format.")
+
+export_df = st.session_state.get("cleaned_df", df)
+original_name =(st.session_state.get("dataset_name") or "dataset.csv")
+file_stem = Path(original_name).stem
+#CSV export
+st.subheader("CSV Export")
+csv_data = export_df.to_csv(index=False).encode("utf-8-sig")
+csv_filename = f"{file_stem}_cleaned.csv"
+
+ #create DAta Profile
+profile_df = pd.DataFrame({
+     "Column": export_df.columns.astype(str),
+     "Data Type": [str(dtype) for dtype in export_df.dtypes],
+     "Total Values": [len(export_df)] * len(export_df.columns),
+     "Missing Values": export_df.isna().sum().values,
+     "Missing Percentage": (export_df.isna().mean() * 100).round(2).values,
+     "Unique Values": export_df.nunique(dropna=True).values
+})
+#excel export
+excel_buffer = BytesIO()
+with pd.ExcelWriter(excel_buffer, engine="xlsxwriter") as writer:
+    #first sheet: cleaned dataset
+    export_df.to_excel(writer, sheet_name="Cleaned Data", index=False)
+    #second sheet: Data Profile
+    profile_df.to_excel(writer, sheet_name="Data Profile", index=False)
+    #excel Formating
+    workbook = writer.book
+    header_format = workbook.add_format({
+        "bold": True,
+        "bg_color": "#21A366",
+        "border": 1,
+        "align": "center"
+    })
+    #format cleaned data sheet
+    data_sheet = writer.sheets["Cleaned Data"]
+    data_sheet.freeze_panes(1, 0)
+    if len(export_df.columns) > 0:
+        data_sheet.autofilter(0, 0, len(export_df), len(export_df.columns) - 1)
+    for col_num, column in enumerate(export_df.columns):
+        data_sheet.write(0, col_num, column, header_format)
+        data_sheet.set_column(
+            col_num,
+            col_num,
+            min(max(len(str(column)) + 3, 12), 30),
+        )
+
+    #format data profile sheet
+    profile_sheet = writer.sheets["Data Profile"]
+    profile_sheet.freeze_panes(1, 0)
+    if len(profile_df.columns) > 0:
+        profile_sheet.autofilter(0, 0, len(profile_df), len(profile_df.columns) - 1)
+
+    for col_num, column in enumerate(profile_df.columns):
+        profile_sheet.write(0, col_num, column, header_format)
+        profile_sheet.set_column(
+            col_num,
+            col_num,
+            min(max(len(str(column)) + 3, 12), 30),
+        )
+
+excel_data = excel_buffer.getvalue()
+excel_filename = f"{file_stem}_cleaned.xlsx"
+#download buttons
+col1, col2 = st.columns(2)
+with col1:
+    st.download_button(
+        label="Download CSV",
+        data=csv_data,
+        file_name=csv_filename,
+        mime="text/csv",
+        help="Download the cleaned dataset as CSV.",
+        use_container_width=True,
+    )
+with col2:
+    st.download_button(
+        label="Download Excel",
+        data=excel_data,
+        file_name=excel_filename,
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        help="Download the cleaned dataset with its profile.",
+        use_container_width=True,
+    )
+
+st.caption("Your original uploaded dataset remains unchanged. The cleaned dataset is available for download in CSV and Excel formats.")

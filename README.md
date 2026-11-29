@@ -32,7 +32,9 @@ DataLens is a multi-page data analysis app built with Streamlit, Pandas, and Plo
 - Drop rows with missing values in a selected column.
 - Detect and remove duplicate rows, optionally using selected columns to define duplicates.
 - Reset the working dataset to the originally uploaded dataset.
-- Download the cleaned dataset as a CSV file.
+- Detect outliers in your datset with IQR or Z-Score.
+- Convert any columns of your dataset to any possible data type.
+- Download the cleaned dataset as a CSV file and Excel file (with its profile).
 
 ## Tech Stack
 
@@ -40,6 +42,7 @@ DataLens is a multi-page data analysis app built with Streamlit, Pandas, and Plo
 - **Streamlit** — multi-page web interface
 - **Pandas** — data loading, analysis, and cleaning
 - **Plotly Express** — interactive data visualization
+- **XlsxWriter** — downloading data as excel file 
 
 ## Project Structure
 
@@ -73,64 +76,18 @@ The `pages/` directory contains the Streamlit pages. The `datalens/` package con
 
 ## Getting Started
 
-### 1. Clone the repository
+### Try DataLens
 
-```bash
-git clone https://github.com/<YOUR-USERNAME>/DataLens.git
-cd DataLens
-```
+DataLens is deployed on Streamlit Community Cloud.
+You can access and use the application directly
+through the link below without installing anything.
 
-Replace `<YOUR-USERNAME>` with your GitHub username.
+**[Launch DataLens](https://datalens-maisy-apps.streamlit.app)**
 
-### 2. Create a virtual environment
+### Source Code
 
-**Windows (PowerShell):**
-
-```powershell
-python -m venv .venv
-```
-
-Activate it:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-If PowerShell blocks script activation, you can run the app using the virtual environment's Python executable directly (see step 5), without activating it.
-
-**macOS / Linux:**
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
-
-### 4. Check the sample dataset
-
-A small sample CSV is provided in `sample_data/sample_quality.csv`. You can use it to try the upload, quality-report, visualization, and cleaning workflows.
-
-### 5. Run the application
-
-With the virtual environment activated:
-
-```bash
-python -m streamlit run app.py
-```
-
-On Windows, you can also run it without activating the environment:
-
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py
-```
-
-Streamlit will start a local server and provide a URL to open the app in your browser.
+The source code is available in this repository
+for portfolio and demonstration purposes.
 
 ## Typical Workflow
 
@@ -146,7 +103,6 @@ The app keeps the originally uploaded DataFrame separate from the working cleane
 
 - CSV files are currently supported by the upload workflow.
 - Data-cleaning operations are basic and should be reviewed before using the output for important decisions.
-- Outlier detection and treatment are not implemented yet.
 - Advanced chart selection, automated cleaning recommendations, AI assistance, and machine-learning model training are planned, not current features.
 - Session State is temporary application-session storage; it is not a persistent database or long-term file store.
 - Automated test coverage has not been implemented yet; the `tests/` files are currently placeholders.
@@ -154,7 +110,7 @@ The app keeps the originally uploaded DataFrame separate from the working cleane
 
 ## Roadmap
 
-- [ ] Add outlier detection and configurable treatment methods.
+- [*] Add outlier detection and configurable treatment methods.
 - [ ] Expand visualization options (bar, scatter, line, and box plots).
 - [ ] Add before-and-after cleaning comparisons.
 - [ ] Add automated data-cleaning recommendations.
@@ -168,4 +124,8 @@ Suggestions, bug reports, and contributions are welcome. For significant changes
 
 ## License
 
-No license has been selected yet. Until a license is added to this repository, please do not assume that the code is available for unrestricted reuse, modification, or redistribution.
+DataLens is published for portfolio and demonstration
+purposes only.
+
+No license is granted for reuse, modification, or
+redistribution without prior written permission.
