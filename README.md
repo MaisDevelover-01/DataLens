@@ -33,6 +33,7 @@ DataLens is a multi-page data analysis app built with Streamlit, Pandas, and Plo
 - Detect and remove duplicate rows, optionally using selected columns to define duplicates.
 - Reset the working dataset to the originally uploaded dataset.
 - Detect outliers in your datset with IQR or Z-Score.
+- Treat outliers with Removing Rows, Replacing with Median, Capping in detected boundries or Kepping Them.
 - Convert any columns of your dataset to any possible data type.
 - Download the cleaned dataset as a CSV file and Excel file (with its profile).
 
@@ -59,6 +60,7 @@ DataLens/
 ├── datalens/
 │   ├── __init__.py
 │   ├── data_loader.py
+|   ├── history.py
 │   ├── quality.py
 │   ├── visualization.py
 │   └── cleaning.py
@@ -110,7 +112,6 @@ The app keeps the originally uploaded DataFrame separate from the working cleane
 
 ## Roadmap
 
-- [*] Add outlier detection and configurable treatment methods.
 - [ ] Expand visualization options (bar, scatter, line, and box plots).
 - [ ] Add before-and-after cleaning comparisons.
 - [ ] Add automated data-cleaning recommendations.

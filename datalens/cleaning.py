@@ -138,6 +138,52 @@ def detect_outliers_Z_Score(series, bound =3):
         "total_count": total_count
     }
 
+def treat_outlier(dataframe, column, lower_bound, upper_bound, strategy):
+    if not isinstance(dataframe, pd.DataFrame):
+        raise TypeError("Input must be a pandas DataFrame.")
+    if column not in dataframe.columns:
+        raise ValueError("Selected column does not exist.")
+    
+    series = dataframe[column]
+    if(not pd.api.types.is_numeric_dtype(series) or pd.api.types.is_bool_dtype(series)):
+        raise TypeError("Ooulier treatment requires nmerical data.")
+    if lower_bound > upper_bound:
+        raise ValueError("Invalid detection boundaries.")
+    #identify outliers
+    outlier_mask = (
+        (series < lower_bound) | (series > upper_bound)).fillna(False)
+
+    outlier_count = int(outlier_mask.sum())
+    #keep the original dataframe unchanged
+    cleaned_df = dataframe.copy(deep=True)
+    
+    if outlier_count == 0:
+        return cleaned_df, 0
+
+    #startegy 1: remove outlier rows
+    if strategy == "Remove Rows":
+        cleaned_df = cleaned_df.loc[~outlier_mask].copy()
+    #strategy 2: replace outliers with the median of the valid values
+    elif strategy == "Replace with Median":
+        non_outlier_values = series.loc[~outlier_mask].dropna()
+        if non_outlier_values.empty:
+            raise ValueError("No valid values available for median replacment.")
+        median_value = non_outlier_values.median()
+            #allow fractional median values in ingeger columns
+        if(pd.api.types.is_integer_dtype(series.dtype) and not float(median_value).is_integer):
+            cleaned_df[column] = series.astype("Float64")
+        cleaned_df.loc[outlier_mask, column] = median_value
+    #startegy 3: capping / winsorization
+    elif strategy == "Capping":
+        cleaned_df[column] = series.clip(lower=lower_bound, upper=upper_bound)
+    #strategy 4: keep outliers
+    elif strategy == "Keep":
+        return cleaned_df, 0
+    else: 
+        raise ValueError("Unsupported outlier treatment strategy.")
+    
+    return cleaned_df, outlier_count
+
 def convert_column_types(series, target_type):
     if not isinstance(series, pd.Series):
         raise TypeError("Input must be a pandas Series.")

@@ -7,9 +7,10 @@ uploaded_file = st.file_uploader("Upload your CSV file", type=["csv"])
 
 if st.button("Load Dataset", disabled=uploaded_file is None):
     try:
-        df = load_csv(uploaded_file)
-        st.session_state.original_df = df.copy()
-        st.session_state.cleaned_df = df.copy()
+        uploaded_df = load_csv(uploaded_file)
+        st.session_state.original_df = uploaded_df.copy()
+        st.session_state.cleaned_df = uploaded_df.copy()
+        st.session_state.cleaning_history = []
         st.session_state.dataset_name = uploaded_file.name
         st.success("Dataset loaded successfully!")
 
