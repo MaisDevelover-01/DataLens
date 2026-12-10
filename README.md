@@ -35,7 +35,8 @@ DataLens is a multi-page data analysis app built with Streamlit, Pandas, and Plo
 - Detect outliers in your datset with IQR or Z-Score.
 - Treat outliers with Removing Rows, Replacing with Median, Capping in detected boundries or Kepping Them.
 - Convert any columns of your dataset to any possible data type.
-- Download the cleaned dataset as a CSV file and Excel file (with its profile).
+- Download the cleaned dataset as a CSV file or Excel file (with its profile).
+- Get a report on everything that you've done to your dataset in CSV or Excel file in 3 sheets
 
 ## Tech Stack
 
@@ -56,11 +57,13 @@ DataLens/
 │   ├── data_quality.py
 │   ├── data_visualization.py
 │   ├── data_cleaning.py
+│   ├── cleaning_report.py
 │   └── machine_learning.py
 ├── datalens/
 │   ├── __init__.py
 │   ├── data_loader.py
-|   ├── history.py
+│   ├── history.py
+│   ├── reporting.py
 │   ├── quality.py
 │   ├── visualization.py
 │   └── cleaning.py

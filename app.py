@@ -50,6 +50,12 @@ cleaning_page = st.Page(
     icon="🧹"
 )
 
+history_page = st.Page(
+    "pages/cleaning_report.py",
+    title="Cleaning Report",
+    icon="📜"
+)
+
 ml_page = st.Page(
     "pages/machine_learning.py",
     title="Machine Learning",
@@ -63,6 +69,7 @@ pg = st.navigation(
         quality_page,
         visualization_page,
         cleaning_page,
+        history_page,
         ml_page
     ],
     position="sidebar"

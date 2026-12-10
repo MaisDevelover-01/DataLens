@@ -1,28 +1,39 @@
 import pandas as pd
 import streamlit as st
-from pathlib import Path
 from io import BytesIO
-from datalens.cleaning import (fill_missing_values, count_duplicate_rows, remove_duplicate_rows, 
-    detect_outliers_IQR, detect_outliers_Z_Score, convert_column_types, treat_outlier)
+from pathlib import Path
+from datalens.cleaning import (fill_missing_values, count_duplicate_rows, remove_duplicate_rows, detect_outliers_IQR, detect_outliers_Z_Score, convert_column_types, treat_outlier)
 from datalens.history import create_history_entry
 
 st.title("Data Cleaning 🧹")
 st.write("Clean and prepare your dataset for further analysis.")
 
 if "original_df" not in st.session_state:
-    st.info("Please upload a dataset first")
+    st.info("Please upload a dataset first.")
     st.stop()
 
 if st.session_state.original_df is None:
     st.info("Please upload a dataset first.")
     st.stop()
 
-if st.button("Reset to Original Dataset"):
-    st.session_state.cleaned_df = (st.session_state.original_df.copy())
-    st.success("Dataset restored successfully!")
-
 if "cleaning_history" not in st.session_state:
     st.session_state.cleaning_history = []
+
+if st.button("Reset to Original Dataset"):
+    before_reset = st.session_state.cleaned_df.copy(deep=True)
+    restored_df = st.session_state.original_df.copy(deep=True)
+    st.session_state.cleaned_df = restored_df
+    #record reset in clening history
+    history_entry = create_history_entry(
+        operation="Reset Dataset",
+        before_df= before_reset,
+        after_df= restored_df,
+        method= "Resetore Original Dataset"
+    )
+    st.session_state.cleaning_history.append(history_entry)
+    st.success("Dataset restored succssfully!")
+    st.rerun()
+
 
 df = st.session_state.cleaned_df
 st.divider()
@@ -137,6 +148,7 @@ else:
                 affected_count= changed_count 
             )
             st.session_state.cleaning_history.append(history_entery)
+            
             if strategy == "drop_rows":
                 st.success(f"{changed_count} rows removed succesfully!")
             else:
@@ -183,12 +195,6 @@ if duplicate_count > 0:
 
 else:
     st.success("No duplicate rows found!")
-
-st.divider()
-st.header("Current Cleaned Dataset")
-st.write(f"Rows: {df.shape[0]:,}")
-st.write(f"Columns: {df.shape[1]:,}")
-st.dataframe(df, width="stretch")
 
 st.divider()
 st.header("Outlier Detection & Treatment")
@@ -291,6 +297,15 @@ else:
                     strategy= strategy
                 )
                 st.session_state.cleaned_df = cleaned_df
+                history_entry = create_history_entry(
+                    operation= "Outlier Treatment",
+                    before_df = before_df,
+                    after_df = cleaned_df,
+                    column= selected_column,
+                    method= strategy,
+                    affected_count= changed_count
+                )
+                st.session_state.cleanining_history.append(history_entry)
 
                 if strategy == "Remove Rows":
                     message = (f"{changed_count} rows containing outliers were removed successfully!")
@@ -378,6 +393,12 @@ except (ValueError, TypeError) as error:
     st.error(str(error))
 
 st.divider()
+st.header("Current Cleaned Dataset")
+st.write(f"Rows: {df.shape[0]:,}")
+st.write(f"Columns: {df.shape[1]:,}")
+st.dataframe(df, width="stretch")
+
+st.divider()
 st.header("Export Cleaned Dataset")
 st.write("Download your cleaned dataset in your preferred format.")
 
@@ -385,7 +406,6 @@ export_df = st.session_state.get("cleaned_df", df)
 original_name =(st.session_state.get("dataset_name") or "dataset.csv")
 file_stem = Path(original_name).stem
 #CSV export
-st.subheader("CSV Export")
 csv_data = export_df.to_csv(index=False).encode("utf-8-sig")
 csv_filename = f"{file_stem}_cleaned.csv"
 
