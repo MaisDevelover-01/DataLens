@@ -22,44 +22,44 @@ if "dataset_name" not in st.session_state:
 home_page = st.Page(
     "pages/home.py",
     title="Home",
-    icon="🏠",
+    icon="",
     default=True
 )
 
 explorer_page = st.Page(
     "pages/data_explorer.py",
     title="Data Explorer",
-    icon="📂"
+    icon=""
 )
 
 quality_page = st.Page(
     "pages/data_quality.py",
     title="Data Quality",
-    icon="🔍"
+    icon=""
 )
 
 visualization_page = st.Page(
     "pages/data_visualization.py",
     title="Data Visualization",
-    icon="📊"
+    icon=""
 )
 
 cleaning_page = st.Page(
     "pages/data_cleaning.py",
     title="Data Cleaning",
-    icon="🧹"
+    icon=""
 )
 
 history_page = st.Page(
     "pages/cleaning_report.py",
     title="Cleaning Report",
-    icon="📜"
+    icon=""
 )
 
 ml_page = st.Page(
     "pages/machine_learning.py",
     title="Machine Learning",
-    icon="🤖"
+    icon=""
 )
 # Navigation
 pg = st.navigation(
