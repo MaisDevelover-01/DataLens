@@ -170,7 +170,7 @@ def treat_outlier(dataframe, column, lower_bound, upper_bound, strategy):
             raise ValueError("No valid values available for median replacment.")
         median_value = non_outlier_values.median()
             #allow fractional median values in ingeger columns
-        if(pd.api.types.is_integer_dtype(series.dtype) and not float(median_value).is_integer):
+        if pd.api.types.is_integer_dtype(series.dtype) and not float(median_value).is_integer():
             cleaned_df[column] = series.astype("Float64")
         cleaned_df.loc[outlier_mask, column] = median_value
     #startegy 3: capping / winsorization
